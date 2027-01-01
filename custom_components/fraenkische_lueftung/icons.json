@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "select": { "stufe": { "default": "mdi:fan" } },
+    "sensor": {
+      "aktive_stufe": { "default": "mdi:fan" },
+      "drehzahl_zuluft": { "default": "mdi:fan-chevron-down" },
+      "drehzahl_abluft": { "default": "mdi:fan-chevron-up" },
+      "bypass": { "default": "mdi:valve" },
+      "steuerung": { "default": "mdi:calendar-clock" },
+      "ereignisse": { "default": "mdi:message-alert" }
+    }
+  },
+  "services": { "set_stufe": { "service": "mdi:fan" } }
+}

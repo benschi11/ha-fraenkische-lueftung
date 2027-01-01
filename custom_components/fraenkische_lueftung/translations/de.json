@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Fränkische Lüftung verbinden",
+        "data": {
+          "host": "IP-Adresse oder Hostname"
+        },
+        "data_description": {
+          "host": "Adresse der Lüftungssteuerung im lokalen Netzwerk"
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "data": {
+          "host": "IP-Adresse oder Hostname"
+        },
+        "data_description": {
+          "host": "Adresse der Lüftungssteuerung im lokalen Netzwerk"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen. Ist die Adresse richtig und das Gerät eingeschaltet?",
+      "invalid_response": "Unter dieser Adresse antwortet keine Fränkische Lüftungssteuerung."
+    },
+    "abort": {
+      "already_configured": "Diese Lüftung ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Adresse wurde geändert.",
+      "wrong_device": "Unter dieser Adresse antwortet eine andere Lüftung."
+    }
+  },
+  "entity": {
+    "select": {
+      "stufe": {
+        "name": "Stufe",
+        "state": {
+          "stufe1": "Stufe 1",
+          "stufe2": "Stufe 2",
+          "stufe3": "Stufe 3",
+          "stufe4": "Stufe 4"
+        }
+      }
+    },
+    "sensor": {
+      "aktive_stufe": {
+        "name": "Aktive Stufe",
+        "state": {
+          "stufe1": "Stufe 1",
+          "stufe2": "Stufe 2",
+          "stufe3": "Stufe 3",
+          "stufe4": "Stufe 4"
+        }
+      },
+      "abl0": {
+        "name": "Abluft"
+      },
+      "zul0": {
+        "name": "Zuluft"
+      },
+      "aul0": {
+        "name": "Außenluft"
+      },
+      "fol0": {
+        "name": "Fortluft"
+      },
+      "drehzahl_zuluft": {
+        "name": "Drehzahl Zuluft"
+      },
+      "drehzahl_abluft": {
+        "name": "Drehzahl Abluft"
+      },
+      "bypass": {
+        "name": "Bypass"
+      },
+      "steuerung": {
+        "name": "Steuerung"
+      },
+      "ereignisse": {
+        "name": "Ereignisse"
+      }
+    }
+  },
+  "services": {
+    "set_stufe": {
+      "name": "Stufe setzen",
+      "description": "Schaltet alle eingerichteten Lüftungen auf die angegebene Stufe.",
+      "fields": {
+        "stufe": {
+          "name": "Stufe",
+          "description": "Lüftungsstufe von 1 bis 4."
+        }
+      }
+    }
+  }
+}

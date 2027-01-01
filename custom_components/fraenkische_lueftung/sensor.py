@@ -1,96 +1,114 @@
-import aiohttp
-import xml.etree.ElementTree as ET
-from homeassistant.helpers.entity import Entity
-from .const import DOMAIN
+"""Sensoren der Lüftungsanlage."""
 
-class FrankeLueftungAPI:
-    def __init__(self, host):
-        self.host = host
-        self.session = aiohttp.ClientSession()
+from __future__ import annotations
 
-    async def async_get_data(self):
-        try:
-            async with self.session.get(f"http://{self.host}/status.xml") as response:
-                xml_data = await response.text()
-                return self.parse_xml(xml_data)
+from collections.abc import Callable
+from dataclasses import dataclass
 
-        except Exception as e:
-            self.logger.error("Fehler beim Abrufen der Daten: %s", e)
-            return None
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import (
+    REVOLUTIONS_PER_MINUTE,
+    EntityCategory,
+    UnitOfTemperature,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    def parse_xml(self, xml_data):
-        root = ET.fromstring(xml_data)
-        stufen = {
-            "stufe1": root.find("stufe1").text,
-            "stufe2": root.find("stufe2").text,
-            "stufe3": root.find("stufe3").text,
-            "stufe4": root.find("stufe4").text,
-        }
-        aktive_stufe = next((key for key, value in stufen.items() if value == "1"), "stufe1")
+from .api import LueftungData
+from .const import STUFEN
+from .coordinator import LueftungConfigEntry, LueftungCoordinator
+from .entity import LueftungEntity
 
-        # Zusätzliche Werte extrahieren
-        abl0 = root.find("abl0").text.strip()
-        zul0 = root.find("zul0").text.strip()
-        aul0 = root.find("aul0").text.strip()
-        fol0 = root.find("fol0").text.strip()
+PARALLEL_UPDATES = 0
 
-        return {
-            "aktive_stufe": aktive_stufe,
-            "stufen": stufen,
-            "abl0": float(abl0),
-            "zul0": float(zul0),
-            "aul0": float(aul0),
-            "fol0": float(fol0),
-        }
 
-    async def set_stufe(self, stufe):
-        async with self.session.get(f"http://{self.host}/stufe.cgi?stufe={stufe}") as response:
-            return await response.text()
+@dataclass(frozen=True, kw_only=True)
+class LueftungSensorDescription(SensorEntityDescription):
+    """Beschreibt einen Sensor und woher sein Wert kommt."""
 
-class FrankeLueftungSensor(Entity):
-    def __init__(self, coordinator, sensor_type):
-        self.coordinator = coordinator
-        self.sensor_type = sensor_type
+    value_fn: Callable[[LueftungData], str | float | None]
+
+
+def _temperatur(
+    key: str, value_fn: Callable[[LueftungData], float | None]
+) -> LueftungSensorDescription:
+    return LueftungSensorDescription(
+        key=key,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=1,
+        value_fn=value_fn,
+    )
+
+
+def _drehzahl(
+    key: str, value_fn: Callable[[LueftungData], float | None]
+) -> LueftungSensorDescription:
+    return LueftungSensorDescription(
+        key=key,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=value_fn,
+    )
+
+
+# Die Keys der ersten fünf Sensoren ergeben die Entity-IDs aus Version 1.0.0
+SENSORS = (
+    LueftungSensorDescription(
+        key="aktive_stufe",
+        device_class=SensorDeviceClass.ENUM,
+        options=STUFEN,
+        value_fn=lambda data: data.aktive_stufe,
+    ),
+    _temperatur("abl0", lambda data: data.abluft),
+    _temperatur("zul0", lambda data: data.zuluft),
+    _temperatur("aul0", lambda data: data.aussenluft),
+    _temperatur("fol0", lambda data: data.fortluft),
+    _drehzahl("drehzahl_zuluft", lambda data: data.drehzahl_zuluft),
+    _drehzahl("drehzahl_abluft", lambda data: data.drehzahl_abluft),
+    LueftungSensorDescription(key="bypass", value_fn=lambda data: data.bypass),
+    LueftungSensorDescription(key="steuerung", value_fn=lambda data: data.steuerung),
+    LueftungSensorDescription(
+        key="ereignisse",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.ereignisse,
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: LueftungConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Legt die Sensoren an."""
+    async_add_entities(
+        LueftungSensor(entry.runtime_data, description) for description in SENSORS
+    )
+
+
+class LueftungSensor(LueftungEntity, SensorEntity):
+    """Ein Messwert der Lüftungsanlage."""
+
+    entity_description: LueftungSensorDescription
+
+    def __init__(
+        self, coordinator: LueftungCoordinator, description: LueftungSensorDescription
+    ) -> None:
+        """Initialisiert den Sensor."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        self.entity_id = f"sensor.frankische_luftung_{description.key}"
 
     @property
-    def name(self):
-        return f"Fränkische Lüftung {self.sensor_type.upper()}"
-
-    @property
-    def state(self):
-        return self.coordinator.data.get(self.sensor_type)
-
-    @property
-    def unit_of_measurement(self):
-        # Nur für Temperatursensoren die Einheit °C anzeigen
-        if self.sensor_type in ["abl0", "zul0", "aul0", "fol0"]:
-            return "°C"
-        return None  # Keine Einheit für die Lüfterstufe
-
-    async def async_update(self):
-        await self.coordinator.async_request_refresh()
-
-    async def async_set_stufe(self, stufe):
-        await self.coordinator.api.set_stufe(stufe)
-
-async def async_setup_entry(hass, entry, async_add_entities):
-    """Set up the Fränkische Lüftung sensors from a config entry."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
-
-    # Sensoren erstellen
-    sensors = [
-        FrankeLueftungSensor(coordinator, "aktive_stufe"),
-        FrankeLueftungSensor(coordinator, "abl0"),
-        FrankeLueftungSensor(coordinator, "zul0"),
-        FrankeLueftungSensor(coordinator, "aul0"),
-        FrankeLueftungSensor(coordinator, "fol0"),
-    ]
-
-    async_add_entities(sensors)
-
-    # Service registrieren
-    async def handle_set_stufe(call):
-        stufe = call.data.get("stufe")
-        await coordinator.api.set_stufe(stufe)
-
-    hass.services.async_register(DOMAIN, "set_stufe", handle_set_stufe)
+    def native_value(self) -> str | float | None:
+        """Aktueller Wert."""
+        return self.entity_description.value_fn(self.coordinator.data)

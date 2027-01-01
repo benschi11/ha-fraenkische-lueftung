@@ -1,0 +1,10 @@
+set_stufe:
+  fields:
+    stufe:
+      required: true
+      example: 2
+      selector:
+        number:
+          min: 1
+          max: 4
+          mode: box

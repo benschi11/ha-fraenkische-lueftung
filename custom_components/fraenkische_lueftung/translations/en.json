@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Fränkische ventilation",
+        "data": {
+          "host": "IP address or hostname"
+        },
+        "data_description": {
+          "host": "Address of the ventilation controller on your local network"
+        }
+      },
+      "reconfigure": {
+        "title": "Change address",
+        "data": {
+          "host": "IP address or hostname"
+        },
+        "data_description": {
+          "host": "Address of the ventilation controller on your local network"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Is the address correct and the device turned on?",
+      "invalid_response": "No Fränkische ventilation controller responds at this address."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reconfigure_successful": "The address was changed.",
+      "wrong_device": "A different device responds at this address."
+    }
+  },
+  "entity": {
+    "select": {
+      "stufe": {
+        "name": "Level",
+        "state": {
+          "stufe1": "Level 1",
+          "stufe2": "Level 2",
+          "stufe3": "Level 3",
+          "stufe4": "Level 4"
+        }
+      }
+    },
+    "sensor": {
+      "aktive_stufe": {
+        "name": "Active level",
+        "state": {
+          "stufe1": "Level 1",
+          "stufe2": "Level 2",
+          "stufe3": "Level 3",
+          "stufe4": "Level 4"
+        }
+      },
+      "abl0": {
+        "name": "Extract air"
+      },
+      "zul0": {
+        "name": "Supply air"
+      },
+      "aul0": {
+        "name": "Outdoor air"
+      },
+      "fol0": {
+        "name": "Exhaust air"
+      },
+      "drehzahl_zuluft": {
+        "name": "Supply fan speed"
+      },
+      "drehzahl_abluft": {
+        "name": "Extract fan speed"
+      },
+      "bypass": {
+        "name": "Bypass"
+      },
+      "steuerung": {
+        "name": "Control mode"
+      },
+      "ereignisse": {
+        "name": "Events"
+      }
+    }
+  },
+  "services": {
+    "set_stufe": {
+      "name": "Set level",
+      "description": "Sets all configured ventilation units to the given level.",
+      "fields": {
+        "stufe": {
+          "name": "Level",
+          "description": "Ventilation level from 1 to 4."
+        }
+      }
+    }
+  }
+}
