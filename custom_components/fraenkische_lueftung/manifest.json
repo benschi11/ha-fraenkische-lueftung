@@ -1,0 +1,10 @@
+{
+    "domain": "fraenkische_lueftung",
+    "name": "Fränkische Lüftung",
+    "version": "1.0.0",
+    "requirements": ["aiohttp"],
+    "codeowners": ["@benschi11"],
+    "iot_class": "local_polling",
+    "config_flow": true
+  }
+
